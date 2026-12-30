@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0B0A14" />
+  <meta name="description" content="VBox — 一匣藏山海，万象皆入画。Windows / macOS 桌面 TVBox 播放器与插件系统，自备订阅、全源搜索、libmpv 画质增强与 .vboxpkg 插件生态。" />
+  <title>VBox · 一匣藏山海，万象皆入画</title>
+  <link rel="icon" href="assets/logo.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@400;600;700;900&family=Playfair+Display:wght@500;600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <!-- ========== 开场：光匣启封 ========== -->
+  <div id="loader" class="loader" aria-hidden="true">
+    <div class="loader-inner">
+      <div class="loader-aperture">
+        <img src="assets/logo.png" alt="" width="72" height="72" />
+        <span class="loader-ring"></span>
+        <span class="loader-ring loader-ring-2"></span>
+      </div>
+      <div class="loader-title">VBox <span>· REEL 00</span></div>
+      <div class="loader-bar"><span id="loader-bar-fill"></span></div>
+      <div class="loader-hint">光匣启封中 <span class="loader-dots">···</span></div>
+      <button class="loader-skip" id="loader-skip" type="button" tabindex="-1">跳过片头 →</button>
+    </div>
+  </div>
+
+  <!-- ========== 全局影院氛围层（纯装饰） ========== -->
+  <div class="fx-bg" aria-hidden="true">
+    <canvas id="particle-canvas"></canvas>
+    <div class="spotlight" id="spotlight"></div>
+  </div>
+  <div class="fx-overlay" aria-hidden="true">
+    <div class="film-grain"></div>
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+    <div class="scroll-beam" id="scroll-beam"></div>
+    <div class="letterbox letterbox-top"></div>
+    <div class="letterbox letterbox-bottom"></div>
+    <div class="cursor-glow" id="cursor-glow"></div>
+    <div class="light-sweep"></div>
+  </div>
+
+  <!-- ========== 贯穿全页的胶片时间轴 ========== -->
+  <nav class="film-track" aria-label="章节时间轴">
+    <span class="track-line" aria-hidden="true"><span id="track-fill"></span></span>
+    <a class="track-dot is-current" href="#hero" data-target="hero" aria-label="序幕"><i></i><span>00 · 序幕</span></a>
+    <a class="track-dot" href="#capabilities" data-target="capabilities" aria-label="核心能力"><i></i><span>01 · 能力</span></a>
+    <a class="track-dot" href="#picture" data-target="picture" aria-label="放映画质"><i></i><span>02 · 画质</span></a>
+    <a class="track-dot" href="#plugins" data-target="plugins" aria-label="插件星系"><i></i><span>03 · 星系</span></a>
+    <a class="track-dot" href="#tech" data-target="tech" aria-label="技术底座"><i></i><span>04 · 内核</span></a>
+    <a class="track-dot" href="#download" data-target="download" aria-label="下载"><i></i><span>05 · 开场</span></a>
+  </nav>
+
+  <!-- ========== 时间码 HUD ========== -->
+  <div class="timecode-hud" aria-hidden="true">
+    <span class="hud-rec"><i></i>PLAY</span>
+    <span class="hud-reel" id="hud-reel">REEL 00 / 05</span>
+    <span class="hud-tc" id="hud-tc">00:00:00:00</span>
+    <span class="hud-ratio">2.35 : 1</span>
+  </div>
+  <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-fill"></span></div>
+
+  <!-- ========== 顶栏 ========== -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#hero" aria-label="VBox 首页">
+        <img src="assets/logo.png" alt="" width="34" height="34" />
+        <span class="brand-text">VBox</span>
+        <span class="brand-sub">CINEMA OS</span>
+      </a>
+      <nav class="main-nav" aria-label="主导航">
+        <a href="#capabilities">核心能力</a>
+        <a href="#picture">放映画质</a>
+        <a href="#plugins">插件星系</a>
+        <a href="#tech">技术底座</a>
+        <a href="#download">下载</a>
+      </nav>
+      <div class="header-actions">
+        <button class="fx-toggle" id="fx-toggle" type="button" aria-pressed="false" title="切换特效">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6l1.4 1.4m10 10l1.4 1.4m0-12.8l-1.4 1.4m-10 10L5.6 18.4"/><circle cx="12" cy="12" r="3.5"/></svg>
+          <span>特效</span>
+        </button>
+        <a class="github-star" href="https://github.com/q310550690/VBox" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上查看 VBox">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+          <span>Star</span>
+          <b id="github-stars">—</b>
+        </a>
+        <a class="btn btn-primary btn-sm header-download" href="https://github.com/q310550690/VBox/releases" target="_blank" rel="noopener noreferrer">获取 VBox <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ========== REEL 00 · HERO ========== -->
+    <section class="hero" id="hero" data-reel="00" data-title="序幕 · 光匣启封">
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="hero-inner container">
+        <div class="hero-copy">
+          <div class="eyebrow reveal"><span class="eyebrow-line"></span>VBOX <span class="sep">/</span> CINEMA PLAYER &amp; PLUGIN OS</div>
+          <h1 class="hero-title">
+            <span class="title-line reveal" data-split>一匣藏山海</span>
+            <span class="title-line title-line-accent reveal" data-split>万象皆入画</span>
+          </h1>
+          <p class="hero-lead reveal">Windows / macOS 桌面 TVBox 播放器与插件系统。<br />自备订阅，全源搜索，libmpv 硬解放映；把红果短剧、抖音、哔哩哔哩打包成 <code>.vboxpkg</code>，装进同一只光影匣。</p>
+          <div class="hero-cta reveal">
+            <a class="btn btn-primary btn-lg" href="https://github.com/q310550690/VBox/releases" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              下载安装
+              <small>GitHub Releases</small>
+            </a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/q310550690/VBox" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+              查看源码
+            </a>
+          </div>
+          <div class="hero-meta reveal">
+            <span class="meta-pill"><i class="dot-green"></i> v0.1.7</span>
+            <span class="meta-pill">Windows · macOS</span>
+            <span class="meta-pill">AGPL-3.0</span>
+            <span class="meta-pill">SDK 1.13.0</span>
+          </div>
+        </div>
+
+        <div class="hero-stage reveal" id="hero-stage">
+          <div class="stage-halo" aria-hidden="true"></div>
+          <div class="screen-frame" id="hero-tilt">
+            <div class="screen-bar" aria-hidden="true">
+              <span class="screen-dots"><i></i><i></i><i></i></span>
+              <span class="screen-label">VBOX · SCREEN 01 / HOME</span>
+              <span class="screen-ratio">2.35:1</span>
+            </div>
+            <div class="screen-viewport">
+              <img src="assets/screenshots/home.png" alt="VBox 首页界面：全源发现、继续观看与分类浏览" width="1600" height="900" />
+              <div class="screen-glare" aria-hidden="true"></div>
+              <div class="screen-corner tl" aria-hidden="true"></div>
+              <div class="screen-corner tr" aria-hidden="true"></div>
+              <div class="screen-corner bl" aria-hidden="true"></div>
+              <div class="screen-corner br" aria-hidden="true"></div>
+            </div>
+            <div class="screen-foot" aria-hidden="true">
+              <span>DEMO · 内置 MOCK 数据</span>
+              <span>LIBMVP · HWDEC AUTO</span>
+            </div>
+          </div>
+          <div class="stage-caption">界面演示基于内置 mock 数据 · VBox 不提供影视内容</div>
+        </div>
+      </div>
+      <a class="scroll-cue" href="#capabilities" aria-label="向下滚动查看核心能力">
+        <span>SCROLL TO PLAY</span>
+        <i></i>
+      </a>
+    </section>
+
+    <!-- ========== REEL 01 · 核心能力（滚动驱动自动放映） ========== -->
+    <section class="section capabilities" id="capabilities" data-reel="01" data-title="万象入画 · 核心能力">
+      <div class="cap-sticky">
+        <div class="container cap-stage">
+          <div class="cap-left">
+            <div class="section-head reveal">
+              <div class="section-kicker"><span>REEL 01</span><i></i> CORE CAPABILITIES · SCROLL TO PLAY</div>
+              <h2 class="section-title">一匣之内，<em>万象自备</em></h2>
+              <p class="section-desc">从订阅解析到播放、下载、云盘与直播，VBox 只做解析与播放引擎，把内容选择权完整交还给你。</p>
+            </div>
+
+            <div class="cap-list" role="tablist" aria-label="核心能力，随滚动自动切换">
+              <button class="cap-item is-active" type="button" role="tab" aria-selected="true" data-shot="home" data-label="SCREEN 01 / HOME">
+                <span class="cap-num">01</span>
+                <span class="cap-body">
+                  <strong>订阅与发现</strong>
+                  <small>明文 / Base64 / 2423 AES-CBC / ;pk; AES-ECB；多仓线路合集与缓存回退；苹果 CMS XML / JSON、JS / Python / drpy2 Spider 与 JVM jar 兼容，附源健康面板。</small>
+                </span>
+                <span class="cap-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="cap-item" type="button" role="tab" aria-selected="false" data-shot="search" data-label="SCREEN 02 / SEARCH">
+                <span class="cap-num">02</span>
+                <span class="cap-body">
+                  <strong>全源并发搜索</strong>
+                  <small>一次输入，多源并发返回；豆瓣首页、继续观看、分类浏览与详情页评分、剧照、线路选集与解析进度一屏尽览。</small>
+                </span>
+                <span class="cap-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="cap-item" type="button" role="tab" aria-selected="false" data-shot="detail" data-label="SCREEN 03 / DETAIL">
+                <span class="cap-num">03</span>
+                <span class="cap-body">
+                  <strong>libmpv 放映引擎</strong>
+                  <small>内嵌 libmpv 硬解、音轨字幕、倍速、循环、自动下一集、片头片尾跳转；独立窗 / 小窗 / 全屏；硬解失败自动回退软解，B 站弹幕可转 ASS。</small>
+                </span>
+                <span class="cap-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="cap-item" type="button" role="tab" aria-selected="false" data-shot="downloads" data-label="SCREEN 04 / DOWNLOADS">
+                <span class="cap-num">04</span>
+                <span class="cap-body">
+                  <strong>下载、缓存与云盘</strong>
+                  <small>HTTP 直链与 HLS 合并，暂停 / 续传 / 重试；完整缓存可离线播放与导出；聚合夸克、阿里、115、迅雷、PikPak、UC、百度等分享与磁力搜索。</small>
+                </span>
+                <span class="cap-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="cap-item" type="button" role="tab" aria-selected="false" data-shot="history" data-label="SCREEN 05 / HISTORY">
+                <span class="cap-num">05</span>
+                <span class="cap-body">
+                  <strong>历史、直播与个性化</strong>
+                  <small>播放历史与收藏、txt / m3u / JSON / JS Spider 直播源与 XMLTV 节目单；7 组配色 × 亮暗主题，Windows 支持亚克力、Mica 与背景图。</small>
+                </span>
+                <span class="cap-arrow" aria-hidden="true">↗</span>
+              </button>
+            </div>
+
+            <div class="cap-progress" aria-hidden="true">
+              <span class="cap-progress-rail"><i id="cap-progress-fill"></i></span>
+              <span class="cap-progress-label" id="cap-progress-text">FRAME 01 / 05 · 自动放映</span>
+            </div>
+          </div>
+
+          <div class="cap-screen" id="cap-screen">
+            <div class="cap-screen-bar" aria-hidden="true">
+              <span id="cap-screen-label">SCREEN 01 / HOME</span>
+              <span class="cap-dots"><i></i><i></i><i></i></span>
+            </div>
+            <div class="cap-screen-frame" id="cap-screen-frame">
+              <img class="cap-shot is-current" data-frame="0" src="assets/screenshots/home.png" alt="VBox 首页界面：订阅与发现" width="1600" height="900" />
+              <img class="cap-shot" data-frame="1" src="assets/screenshots/search.png" alt="VBox 全源并发搜索界面" width="1600" height="900" />
+              <img class="cap-shot" data-frame="2" src="assets/screenshots/detail.png" alt="VBox 影片详情与播放界面" width="1600" height="900" />
+              <img class="cap-shot" data-frame="3" src="assets/screenshots/downloads.png" alt="VBox 下载与缓存管理界面" width="1600" height="900" />
+              <img class="cap-shot" data-frame="4" src="assets/screenshots/history.png" alt="VBox 历史记录界面" width="1600" height="900" />
+              <div class="cap-screen-shimmer" aria-hidden="true"></div>
+              <div class="cap-screen-scan" aria-hidden="true"></div>
+            </div>
+            <div class="cap-screen-foot" aria-hidden="true">
+              <span>LOCAL RENDER · TAURI 2</span>
+              <span id="cap-screen-index">01 / 05</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== REEL 02 · 画质放映厅 ========== -->
+    <section class="section picture" id="picture" data-reel="02" data-title="放映厅 · 画质增强">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-kicker"><span>REEL 02</span><i></i> THE PROJECTION ROOM</div>
+          <h2 class="section-title">每一帧，<em>重新洗印</em></h2>
+          <p class="section-desc">内置 Anime4K、ArtCNN、FSRCNNX、CAS 与风格化 GLSL 着色器，三档强度可调；支持 GLSL / lavfi 滤镜插件与 HDR 识别，插件也能为当前会话附加滤镜。</p>
+        </div>
+
+        <div class="cinema-stage reveal">
+          <div class="cinema-top" aria-hidden="true">
+            <span>PROJECTOR · LIBMPV / GLSL</span>
+            <span>HDR DETECT · AUTO</span>
+            <span>3-LEVEL SHADER</span>
+          </div>
+          <div class="compare" id="compare" style="--pos:52%">
+            <div class="compare-layer compare-before">
+              <img src="assets/screenshots/compare-frame.png" alt="VBox 视频播放画面原片画质示意" width="892" height="502" />
+              <span class="compare-tag tag-left">ORIGINAL · 原片</span>
+            </div>
+            <div class="compare-layer compare-after" id="compare-after">
+              <img src="assets/screenshots/compare-frame.png" alt="VBox 视频播放画面画质增强效果示意" width="892" height="502" />
+              <span class="compare-tag tag-right">ENHANCED · ANIME4K / ARTCNN</span>
+            </div>
+            <div class="compare-divider" aria-hidden="true"><span class="compare-handle">⇄</span></div>
+            <input class="compare-range" id="compare-range" type="range" min="0" max="100" value="52" aria-label="拖动对比原片与画质增强效果" />
+          </div>
+          <div class="cinema-bottom" aria-hidden="true">
+            <span>← 拖动分割线对比画质 / DRAG TO COMPARE →</span>
+            <span>SHADER PREVIEW · 效果示意</span>
+          </div>
+        </div>
+
+        <div class="shader-grid">
+          <article class="shader-card reveal"><span class="shader-id">01</span><h3>Anime4K</h3><p>针对动画线条与边缘重建的实时超分着色器，三档强度按需切换。</p></article>
+          <article class="shader-card reveal"><span class="shader-id">02</span><h3>ArtCNN / FSRCNNX</h3><p>神经网络与卷积超分方案，兼顾清晰度与自然观感，硬解链条低开销。</p></article>
+          <article class="shader-card reveal"><span class="shader-id">03</span><h3>CAS &amp; GLSL / lavfi</h3><p>对比度自适应锐化，开放自定义 GLSL / lavfi 滤镜插件与会话级挂载。</p></article>
+          <article class="shader-card reveal"><span class="shader-id">04</span><h3>弹幕与字幕</h3><p>宿主弹幕层、B 站弹幕转 ASS、音轨字幕与倍速同步，放映不被打断。</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== REEL 03 · 插件星系 ========== -->
+    <section class="section plugins" id="plugins" data-reel="03" data-title="插件星系 · 多插件生态">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-kicker"><span>REEL 03</span><i></i> PLUGIN GALAXY</div>
+          <h2 class="section-title">一只光匣，<em>无数宇宙</em></h2>
+          <p class="section-desc">插件是打包为 <code>.vboxpkg</code> 的普通 HTML 应用（Vue / React / 原生 JS 均可），运行在沙箱 iframe 中，通过 <code>window.vbox</code> 调用宿主能力，权限由 <code>permissions</code> 精细控制。</p>
+        </div>
+
+        <div class="galaxy-wrap reveal">
+          <div class="galaxy-canvas" id="galaxy-canvas" aria-label="VBox 插件生态星系交互图"></div>
+          <div class="galaxy-orbit-label orbit-1" aria-hidden="true">SDK 1.13.0</div>
+          <div class="galaxy-orbit-label orbit-2" aria-hidden="true">.VBOXPKG</div>
+          <div class="galaxy-panel" id="galaxy-panel" aria-live="polite">
+            <div class="galaxy-panel-kicker" id="gp-kicker">CORE · HOST</div>
+            <h3 id="gp-title">VBox 宿主</h3>
+            <p id="gp-desc">点击星系中的任一插件节点，查看它如何借助宿主播放器、登录态、收藏历史与 UI Kit 运转。</p>
+            <div class="gp-tags" id="gp-tags">
+              <span>沙箱 iframe</span><span>权限校验</span><span>会话保活</span>
+            </div>
+            <a class="gp-link" id="gp-link" href="https://github.com/q310550690/VBox-plugins" target="_blank" rel="noopener noreferrer">浏览插件仓库 ↗</a>
+          </div>
+          <div class="galaxy-hint" aria-hidden="true">滚动或点击节点 · SCROLL / CLICK</div>
+        </div>
+
+        <div class="plugin-showcase" id="plugin-showcase">
+          <div class="showcase-head reveal">
+            <div>
+              <div class="showcase-kicker">PLUGIN SHOWCASE · 插件实景</div>
+              <h3>装进侧栏，就是三个独立宇宙</h3>
+            </div>
+            <span class="showcase-note">同一只光匣 · 同一套宿主能力</span>
+          </div>
+          <div class="showcase-grid">
+            <article class="plugin-shot reveal" data-plugin="douyin">
+              <div class="shot-frame">
+                <img src="assets/screenshots/plugin-douyin.png" alt="抖音插件在 VBox 中的竖屏信息流实景" width="1600" height="900" loading="lazy" />
+                <span class="shot-badge">01 · VBOX-DOUYIN</span>
+              </div>
+              <div class="shot-body">
+                <h4>抖音 <small>竖屏信息流</small></h4>
+                <p>推荐、精选、关注与直播一屏直达；直接复用宿主播放器与控制条，弹幕、倍速、清晰度无缝接管，切换插件只暂停不卸载会话。</p>
+                <div class="shot-tags"><span>宿主控制条</span><span>弹幕层</span><span>1920P</span></div>
+              </div>
+            </article>
+
+            <article class="plugin-shot reveal" data-plugin="hongguo">
+              <div class="shot-frame">
+                <img src="assets/screenshots/plugin-hongguo.png" alt="红果短剧插件在 VBox 中的竖屏短剧实景" width="1600" height="900" loading="lazy" />
+                <span class="shot-badge">02 · VBOX-HONGGUO</span>
+              </div>
+              <div class="shot-body">
+                <h4>红果短剧 <small>竖屏追剧</small></h4>
+                <p>真人剧、漫剧、AI 剧分类与选集追更；评论弹幕、倍速与进度条一体，CENC 解密播放与下载，历史收藏与主应用互通。</p>
+                <div class="shot-tags"><span>CENC 解密</span><span>选集追更</span><span>历史互通</span></div>
+              </div>
+            </article>
+
+            <article class="plugin-shot reveal" data-plugin="renren">
+              <div class="shot-frame">
+                <img src="assets/screenshots/plugin-renren.png" alt="人人视频插件在 VBox 中的精选浏览实景" width="1600" height="900" loading="lazy" />
+                <span class="shot-badge">03 · RENREN VIDEO</span>
+              </div>
+              <div class="shot-body">
+                <h4>人人视频 <small>影视发现</small></h4>
+                <p>精选、电影、美剧、韩剧、短剧与日英剧分区浏览，轮播推荐与剧集卡片一眼尽览，发现之后直接交由宿主 libmpv 放映。</p>
+                <div class="shot-tags"><span>分类浏览</span><span>轮播推荐</span><span>libmpv 放映</span></div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="sdk-block reveal">
+          <div class="sdk-head">
+            <div>
+              <div class="sdk-kicker">WINDOW.VBOX · SDK 1.13.0</div>
+              <h3>插件调用宿主，而非重复造轮子</h3>
+            </div>
+            <a class="btn btn-outline" href="https://github.com/q310550690/VBox/blob/main/src/docs/plugins/README.md" target="_blank" rel="noopener noreferrer">阅读开发文档 ↗</a>
+          </div>
+          <div class="sdk-grid">
+            <span>网络请求 &amp; 图片代理 / 预取</span>
+            <span>mpv 播放与内嵌</span>
+            <span>宿主控制条 · 章节 / 高能进度条 / 悬停预览 / 倍速同步</span>
+            <span>弹幕层</span>
+            <span>下载队列</span>
+            <span>滤镜与画质着色器</span>
+            <span>加解密</span>
+            <span>存储与插件播放缓存</span>
+            <span>独立登录 Cookie</span>
+            <span>收藏历史互通</span>
+            <span>文件选择</span>
+            <span>UI Kit &amp; 独立浮窗</span>
+          </div>
+          <div class="sdk-foot">
+            <p>插件中心支持按分类浏览、搜索、安装 / 更新 / 卸载；侧栏插件可拖拽排序或固定置顶；切换到别的插件只隐藏并暂停，不卸载会话；开发者模式支持本地目录与 Vite dev server 热更新。</p>
+            <a href="https://github.com/q310550690/VBox-plugins" target="_blank" rel="noopener noreferrer">VBox-plugins ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== REEL 04 · 技术底座 ========== -->
+    <section class="section tech" id="tech" data-reel="04" data-title="技术底座 · 工程质感">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-kicker"><span>REEL 04</span><i></i> UNDER THE HOOD</div>
+          <h2 class="section-title">原生内核，<em>从容调度</em></h2>
+          <p class="section-desc">Rust 承载核心解析与媒体链路，Tauri 2 提供轻量桌面壳，Vue 3 构建界面，插件在受控沙箱中并行生长。</p>
+        </div>
+
+        <div class="tech-board reveal">
+          <div class="clapboard" aria-hidden="true">
+            <div class="clap-stripes"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="clap-meta">VBOX / PRODUCTION <b>TAKE 01</b></div>
+          </div>
+          <div class="tech-body">
+            <div class="tech-stack">
+              <div class="tech-item"><b>Rust</b><span>vbox_core · 订阅 / 搜索 / 解析 / 云盘 / 缓存</span></div>
+              <div class="tech-item"><b>Tauri 2</b><span>桌面壳 · 更新 · 本地服务 · 权限</span></div>
+              <div class="tech-item"><b>Vue 3 + TS</b><span>Vite · Pinia · Element Plus</span></div>
+              <div class="tech-item"><b>libmpv</b><span>视频输出 · 硬解 / 软解回退 · 着色器</span></div>
+              <div class="tech-item"><b>SQLite</b><span>历史 / 收藏 / 缓存索引</span></div>
+              <div class="tech-item"><b>Plugin SDK</b><span>沙箱 iframe · permissions · window.vbox</span></div>
+            </div>
+            <div class="tech-code">
+              <div class="code-head"><span>plugin-example.js</span><span>SDK 1.13.0</span></div>
+              <pre><code><span class="c-comment">// 插件通过宿主能力播放，并同步收藏与历史</span>
+<span class="c-kw">await</span> window.vbox.<span class="c-fn">play</span>({
+  url: streamUrl,
+  title: episode.title,
+  danmaku: <span class="c-kw">true</span>,
+  filters: [<span class="c-str">'anime4k'</span>]
+});
+<span class="c-kw">await</span> window.vbox.storage.<span class="c-fn">set</span>(<span class="c-str">'last_episode'</span>, episode.id);</code></pre>
+              <button class="copy-code" id="copy-code" type="button" data-code="await window.vbox.play({ url: streamUrl, title: episode.title, danmaku: true, filters: ['anime4k'] });&#10;await window.vbox.storage.set('last_episode', episode.id);">复制代码</button>
+            </div>
+          </div>
+          <div class="tech-variants">
+            <div><span class="variant-tag">WINDOWS</span><strong>完整版 Full</strong><small>内置 FFmpeg / Python / Node / JRE，开箱即用</small></div>
+            <div><span class="variant-tag">WINDOWS</span><strong>极简版 Lite</strong><small>仅应用 + libmpv，按需确认后在线下载运行时</small></div>
+            <div><span class="variant-tag">MACOS</span><strong>macOS 构建</strong><small>已支持构建运行，libmpv 由系统 / Homebrew 提供</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== REEL 05 · 下载与参与 ========== -->
+    <section class="section download" id="download" data-reel="05" data-title="立即开场 · 下载与参与">
+      <div class="container">
+        <div class="finale reveal">
+          <div class="finale-glow" aria-hidden="true"></div>
+          <div class="section-kicker"><span>REEL 05</span><i></i> END CREDITS / START HERE</div>
+          <h2 class="finale-title">灯光就位，<em>开场吧</em></h2>
+          <p class="finale-desc">VBox 完全开源，不内置、不提供、不分发任何影视内容或订阅源。下载客户端，导入你自己的合法配置与插件，开始放映。</p>
+          <div class="finale-actions">
+            <a class="btn btn-primary btn-lg" href="https://github.com/q310550690/VBox/releases" target="_blank" rel="noopener noreferrer">前往 GitHub Releases 下载 ↗</a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/q310550690/VBox-plugins" target="_blank" rel="noopener noreferrer">探索插件仓库 ↗</a>
+          </div>
+          <div class="finale-links">
+            <a href="https://github.com/q310550690/VBox" target="_blank" rel="noopener noreferrer">主仓库</a>
+            <span>·</span>
+            <a href="https://github.com/q310550690/VBox/issues" target="_blank" rel="noopener noreferrer">Issues / PR</a>
+            <span>·</span>
+            <a href="https://github.com/q310550690/VBox/blob/main/src/docs/plugins/README.md" target="_blank" rel="noopener noreferrer">插件开发文档</a>
+          </div>
+          <div class="quickstart">
+            <div class="quickstart-head"><span>从源码构建 · QUICK START</span><button class="copy-code" id="copy-quickstart" type="button" data-code="npm install&#10;npm run fetch:tools&#10;npm run tauri">复制命令</button></div>
+            <pre><code><span class="c-prompt">$</span> npm install
+<span class="c-prompt">$</span> npm run fetch:tools
+<span class="c-prompt">$</span> npm run tauri</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/logo.png" alt="" width="28" height="28" />
+        <span>VBox <small>· 一匣藏山海，万象皆入画</small></span>
+      </div>
+      <p class="disclaimer">免责声明：VBox 不内置、不提供、不分发任何影视内容或订阅源，只是用户自备配置的解析与播放客户端；插件由用户自行选择安装，内容和行为由插件作者负责。请只使用你拥有合法访问权的订阅、插件和内容，并遵守当地法律法规及内容服务条款。界面截图使用内置 mock 数据。</p>
+      <div class="footer-meta">
+        <span>AGPL-3.0-only</span>
+        <span>·</span>
+        <span>Rust · Tauri 2 · Vue 3 · libmpv</span>
+        <span>·</span>
+        <a href="https://github.com/q310550690/VBox" target="_blank" rel="noopener noreferrer">github.com/q310550690/VBox ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 动效引擎：加载失败时自动降级到原生 IntersectionObserver -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
+  <script src="assets/js/particles.js" defer></script>
+  <script src="assets/js/galaxy.js" defer></script>
+  <script src="assets/js/main.js" defer></script>
+</body>
+</html>
